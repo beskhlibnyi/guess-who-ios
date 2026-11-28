@@ -1,7 +1,13 @@
 import SwiftUI
 
+@MainActor
+private enum AliasHomeSession {
+    static var hasPlayedLogoEntranceSpin = false
+}
+
 /// Entry menu and match setup for the Alias feature.
 struct AliasHomeScreen: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var navigationState: AliasNavigationState
     @EnvironmentObject private var aliasGameState: AliasGameState
     @AppStorage(aliasLanguageOverrideKey) private var languageOverride = ""
@@ -17,6 +23,16 @@ struct AliasHomeScreen: View {
     @AppStorage(AliasVocabulary.includeAdjectivesKey) private var includeAdjectives = true
     @State private var showsNewMatchConfirmation = false
     @State private var showsSettings = false
+    @State private var logoRotation = 0.0
+    @State private var logoLastTouchAngle: Double?
+    @State private var logoGrabAngle: Double?
+    @State private var logoLastTouchTime: Date?
+    @State private var logoGestureRotation = 0.0
+    @State private var logoAngularVelocity = 0.0
+    @State private var logoIsBeingDragged = false
+    @State private var logoHapticStep = 0
+    @State private var logoHapticTrigger = 0
+    @State private var logoInertiaTask: Task<Void, Never>?
 
     var body: some View {
         ZStack {
@@ -47,16 +63,243 @@ struct AliasHomeScreen: View {
         } message: {
             Text(copy("alias.menu.alert.message", fallback: "The current YALIAS match will be cleared."))
         }
-        .onAppear(perform: repairPersistedSetup)
+        .onAppear {
+            repairPersistedSetup()
+            alignLogoWithSelectedMode()
+            startLogoEntranceSpinIfNeeded()
+        }
+        .onDisappear(perform: stopLogoInertia)
     }
 
     private var header: some View {
-        Image("YaliasLogo")
-            .resizable()
-            .scaledToFit()
-            .frame(height: 160)
-            .frame(maxWidth: .infinity)
-            .accessibilityLabel(copy("app.title", fallback: "YALIAS"))
+        GeometryReader { geometry in
+            ZStack {
+                Image("YaliasLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(
+                        width: min(geometry.size.width, 160),
+                        height: min(geometry.size.height, 160)
+                    )
+                    .rotationEffect(.degrees(logoRotation))
+                    .contentShape(Rectangle())
+                    .onLongPressGesture(
+                        minimumDuration: .infinity,
+                        maximumDistance: .infinity,
+                        perform: {},
+                        onPressingChanged: handleLogoPressing
+                    )
+                    .simultaneousGesture(logoSpinGesture(in: geometry.size))
+                    .sensoryFeedback(.selection, trigger: logoHapticTrigger)
+                    .accessibilityLabel(copy("app.title", fallback: "YALIAS"))
+                    .accessibilityHint(
+                        copy("alias.menu.logo.hint", fallback: "Drag in a circle to rotate the logo.")
+                    )
+                    .accessibilityAction(named: Text(copy("alias.menu.logo.spin", fallback: "Spin logo"))) {
+                        spinLogo()
+                    }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(height: 160)
+        .coordinateSpace(name: "aliasLogo")
+    }
+
+    private func handleLogoPressing(_ isPressing: Bool) {
+        guard isPressing, logoInertiaTask != nil else { return }
+        stopLogoInertia()
+        logoHapticTrigger += 1
+    }
+
+    private func logoSpinGesture(in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named("aliasLogo"))
+            .onChanged { gesture in
+                if !logoIsBeingDragged {
+                    logoIsBeingDragged = true
+                    stopLogoInertia()
+                    logoLastTouchAngle = nil
+                    logoGrabAngle = nil
+                    logoLastTouchTime = nil
+                    logoGestureRotation = 0
+                    logoAngularVelocity = 0
+                    logoHapticStep = 0
+                }
+
+                guard let touchAngle = logoTouchAngle(at: gesture.location, in: size) else {
+                    logoLastTouchAngle = nil
+                    logoLastTouchTime = nil
+                    logoAngularVelocity = 0
+                    return
+                }
+
+                guard let previousAngle = logoLastTouchAngle else {
+                    logoLastTouchAngle = touchAngle
+                    if logoGrabAngle == nil {
+                        logoGrabAngle = touchAngle
+                    }
+                    logoLastTouchTime = gesture.time
+                    return
+                }
+
+                let rotationDelta = shortestAngleDelta(from: previousAngle, to: touchAngle)
+                if let previousTime = logoLastTouchTime {
+                    let elapsed = gesture.time.timeIntervalSince(previousTime)
+                    if elapsed > 0.002, elapsed < 0.1 {
+                        let measuredVelocity = rotationDelta / elapsed
+                        logoAngularVelocity = (logoAngularVelocity * 0.2) + (measuredVelocity * 0.8)
+                    }
+                }
+
+                logoLastTouchAngle = touchAngle
+                logoLastTouchTime = gesture.time
+                logoGestureRotation += rotationDelta
+                logoRotation += rotationDelta
+
+                let hapticStep = Int(logoGestureRotation / 30)
+                if hapticStep != logoHapticStep {
+                    logoHapticStep = hapticStep
+                    logoHapticTrigger += 1
+                }
+            }
+            .onEnded { gesture in
+                let didRotate = abs(logoGestureRotation) >= 2
+                let releaseDelay = logoLastTouchTime.map {
+                    gesture.time.timeIntervalSince($0)
+                } ?? .infinity
+                let trackedVelocity = releaseDelay < 0.08 ? logoAngularVelocity : 0
+                let projectedVelocity = projectedLogoAngularVelocity(for: gesture, in: size)
+                let releaseVelocity = abs(projectedVelocity) > abs(trackedVelocity)
+                    ? projectedVelocity
+                    : trackedVelocity
+
+                logoIsBeingDragged = false
+                logoLastTouchAngle = nil
+                logoGrabAngle = nil
+                logoLastTouchTime = nil
+                logoGestureRotation = 0
+                logoAngularVelocity = 0
+                logoHapticStep = 0
+
+                guard didRotate || abs(projectedVelocity) >= 60 else { return }
+
+                if !reduceMotion, abs(releaseVelocity) >= 60 {
+                    startLogoInertia(initialVelocity: releaseVelocity * 3.2)
+                } else {
+                    settleLogo(at: nearestLogoRestingRotation)
+                }
+            }
+    }
+
+    private func logoTouchAngle(at location: CGPoint, in size: CGSize) -> Double? {
+        let horizontalOffset = Double(location.x - (size.width / 2))
+        let verticalOffset = Double(location.y - (size.height / 2))
+
+        guard hypot(horizontalOffset, verticalOffset) >= 24 else { return nil }
+        return atan2(verticalOffset, horizontalOffset) * 180 / .pi
+    }
+
+    private func shortestAngleDelta(from previousAngle: Double, to touchAngle: Double) -> Double {
+        var delta = (touchAngle - previousAngle).truncatingRemainder(dividingBy: 360)
+        if delta > 180 { delta -= 360 }
+        if delta < -180 { delta += 360 }
+        return delta
+    }
+
+    private func projectedLogoAngularVelocity(
+        for gesture: DragGesture.Value,
+        in size: CGSize
+    ) -> Double {
+        guard let grabAngle = logoGrabAngle else { return 0 }
+
+        // Preserve the tangent where the logo was grabbed, even after the
+        // active drag moves outside the logo's bounds.
+        let grabAngleInRadians = grabAngle * .pi / 180
+        let tangentX = -sin(grabAngleInRadians)
+        let tangentY = cos(grabAngleInRadians)
+        let projectedX = Double(gesture.predictedEndLocation.x - gesture.location.x)
+        let projectedY = Double(gesture.predictedEndLocation.y - gesture.location.y)
+        let tangentialDistance = (projectedX * tangentX) + (projectedY * tangentY)
+        let logoRadius = max(Double(min(size.width, size.height)) * 0.42, 1)
+        let predictionDuration = 0.1
+
+        return (tangentialDistance / logoRadius) * 180 / .pi / predictionDuration
+    }
+
+    private func spinLogo() {
+        stopLogoInertia()
+        settleLogo(at: logoRotation + 360)
+    }
+
+    private func alignLogoWithSelectedMode() {
+        logoRotation = selectedGameMode == .fastest ? 180 : 0
+    }
+
+    private func startLogoEntranceSpinIfNeeded() {
+        guard !AliasHomeSession.hasPlayedLogoEntranceSpin else { return }
+        AliasHomeSession.hasPlayedLogoEntranceSpin = true
+
+        guard !reduceMotion else { return }
+        startLogoInertia(initialVelocity: 560, hapticsEnabled: false)
+    }
+
+    private func startLogoInertia(
+        initialVelocity: Double,
+        hapticsEnabled: Bool = true
+    ) {
+        stopLogoInertia()
+        logoHapticStep = Int(logoRotation / 30)
+
+        logoInertiaTask = Task { @MainActor in
+            var velocity = min(max(initialVelocity, -5_760), 5_760)
+            let frameDuration = 1.0 / 60.0
+
+            while abs(velocity) >= 6 {
+                do {
+                    try await Task.sleep(for: .milliseconds(16))
+                } catch {
+                    return
+                }
+
+                logoRotation += velocity * frameDuration
+                velocity *= 0.99
+
+                let hapticStep = Int(logoRotation / 30)
+                if hapticStep != logoHapticStep {
+                    logoHapticStep = hapticStep
+                    if hapticsEnabled {
+                        logoHapticTrigger += 1
+                    }
+                }
+            }
+
+            logoInertiaTask = nil
+            settleLogo(
+                at: nearestLogoRestingRotation,
+                hapticsEnabled: hapticsEnabled
+            )
+        }
+    }
+
+    private func stopLogoInertia() {
+        logoInertiaTask?.cancel()
+        logoInertiaTask = nil
+    }
+
+    private func settleLogo(
+        at rotation: Double,
+        hapticsEnabled: Bool = true
+    ) {
+        if hapticsEnabled {
+            logoHapticTrigger += 1
+        }
+
+        if reduceMotion {
+            logoRotation = rotation
+        } else {
+            withAnimation(.spring(response: 0.62, dampingFraction: 0.78)) {
+                logoRotation = rotation
+            }
+        }
     }
 
     private var settings: some View {
@@ -82,9 +325,7 @@ struct AliasHomeScreen: View {
             ForEach(AliasGameState.GameMode.allCases) { mode in
                 let isSelected = selectedGameMode == mode
                 Button {
-                    withAnimation(.snappy(duration: 0.22)) {
-                        gameModeRawValue = mode.rawValue
-                    }
+                    selectGameMode(mode)
                 } label: {
                     Text(modeName(mode))
                         .font(StudioTypography.paperControl)
@@ -116,6 +357,7 @@ struct AliasHomeScreen: View {
             title: copy("alias.menu.goal", fallback: "Goal"),
             selection: $targetScore,
             range: AliasGameState.targetScoreRange,
+            reversesAccentGradient: selectedGameMode == .fastest,
             valueLabel: { copy("alias.menu.goal.option", fallback: "%d points", $0) }
         )
     }
@@ -125,6 +367,7 @@ struct AliasHomeScreen: View {
             title: copy("alias.menu.time", fallback: "Turn time"),
             selection: $turnDuration,
             range: AliasGameState.turnDurationRange,
+            reversesAccentGradient: selectedGameMode == .fastest,
             valueLabel: { copy("alias.menu.time.option", fallback: "%d sec", $0) }
         )
     }
@@ -201,7 +444,16 @@ struct AliasHomeScreen: View {
                         : copy("alias.menu.start_game", fallback: "Start game")
                 )
             }
-            .buttonStyle(AliasHomePrimaryButtonStyle())
+            .buttonStyle(
+                AliasHomePrimaryButtonStyle(
+                    fillColor: selectedGameMode == .fastest
+                        ? StudioTheme.mustard
+                        : StudioTheme.vermilion,
+                    foregroundColor: selectedGameMode == .fastest
+                        ? StudioTheme.paperInk
+                        : StudioTheme.paperHighlight
+                )
+            )
 
             if aliasGameState.canResume {
                 Button(action: newMatchTapped) {
@@ -267,6 +519,22 @@ struct AliasHomeScreen: View {
         AliasGameState.GameMode(rawValue: gameModeRawValue) ?? .classic
     }
 
+    private var nearestLogoRestingRotation: Double {
+        let modeOffset = selectedGameMode == .fastest ? 180.0 : 0.0
+        let completedTurns = ((logoRotation - modeOffset) / 360).rounded()
+        return (completedTurns * 360) + modeOffset
+    }
+
+    private func selectGameMode(_ mode: AliasGameState.GameMode) {
+        guard mode != selectedGameMode else { return }
+        stopLogoInertia()
+
+        withAnimation(.snappy(duration: 0.32)) {
+            gameModeRawValue = mode.rawValue
+            logoRotation += 180
+        }
+    }
+
     private func modeName(_ mode: AliasGameState.GameMode) -> String {
         switch mode {
         case .classic: copy("alias.menu.mode.classic", fallback: "Classic")
@@ -297,12 +565,14 @@ struct AliasHomeScreen: View {
         let segmentCount = Double(max(levels.count, 1))
         let start = Double(index) / segmentCount
         let end = Double(index + 1) / segmentCount
+        let gradientStart = selectedGameMode == .fastest ? 1 - start : start
+        let gradientEnd = selectedGameMode == .fastest ? 1 - end : end
 
         return AnyShapeStyle(
             LinearGradient(
                 colors: [
-                    StudioTheme.accentGradientColor(at: start),
-                    StudioTheme.accentGradientColor(at: end)
+                    StudioTheme.accentGradientColor(at: gradientStart),
+                    StudioTheme.accentGradientColor(at: gradientEnd)
                 ],
                 startPoint: .leading,
                 endPoint: .trailing
@@ -382,6 +652,7 @@ private struct AliasValueSlider: View {
     let title: String
     @Binding var selection: Int
     let range: ClosedRange<Int>
+    let reversesAccentGradient: Bool
     let valueLabel: (Int) -> String
 
     var body: some View {
@@ -405,12 +676,16 @@ private struct AliasValueSlider: View {
                 accessibilityValue: valueLabel(selection),
                 fillStyle: AnyShapeStyle(
                     LinearGradient(
-                        colors: [StudioTheme.mustard, StudioTheme.vermilion],
+                        colors: reversesAccentGradient
+                            ? [StudioTheme.vermilion, StudioTheme.mustard]
+                            : [StudioTheme.mustard, StudioTheme.vermilion],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
                 ),
-                thumbColor: StudioTheme.accentGradientColor(at: sliderProgress)
+                thumbColor: StudioTheme.accentGradientColor(
+                    at: reversesAccentGradient ? 1 - sliderProgress : sliderProgress
+                )
             )
             .accessibilityLabel(title)
         }
@@ -448,6 +723,9 @@ private struct AliasPaperToggle: View {
 }
 
 private struct AliasHomePrimaryButtonStyle: ButtonStyle {
+    let fillColor: Color
+    let foregroundColor: Color
+
     private let cornerRadius: CGFloat = 15
 
     func makeBody(configuration: Configuration) -> some View {
@@ -455,10 +733,10 @@ private struct AliasHomePrimaryButtonStyle: ButtonStyle {
             .font(StudioTypography.paperButton)
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .foregroundStyle(StudioTheme.paperHighlight)
+            .foregroundStyle(foregroundColor)
             .background {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(StudioTheme.vermilion.opacity(configuration.isPressed ? 0.86 : 1))
+                    .fill(fillColor.opacity(configuration.isPressed ? 0.86 : 1))
             }
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)

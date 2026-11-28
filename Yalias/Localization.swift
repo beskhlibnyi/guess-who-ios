@@ -127,6 +127,8 @@ enum AliasLocalizationCatalog {
         "app.title": AliasLocalizedString("app.title", defaultValue: "YALIAS"),
         "alias.vocabulary_review.title": AliasLocalizedString("alias.vocabulary_review.title", defaultValue: "Review words"),
         "alias.menu.mode": AliasLocalizedString("alias.menu.mode", defaultValue: "Game mode"),
+        "alias.menu.logo.hint": AliasLocalizedString("alias.menu.logo.hint", defaultValue: "Drag in a circle to rotate the logo."),
+        "alias.menu.logo.spin": AliasLocalizedString("alias.menu.logo.spin", defaultValue: "Spin logo"),
         "alias.menu.mode.classic": AliasLocalizedString("alias.menu.mode.classic", defaultValue: "Classic"),
         "alias.menu.mode.fastest": AliasLocalizedString("alias.menu.mode.fastest", defaultValue: "Fast"),
         "alias.menu.goal": AliasLocalizedString("alias.menu.goal", defaultValue: "Goal"),

@@ -13,6 +13,8 @@
 "app.title" = "YALIAS";
 "alias.vocabulary_review.title" = "Review words";
 "alias.menu.goal" = "Goal";
+"alias.menu.logo.hint" = "Drag in a circle to rotate the logo.";
+"alias.menu.logo.spin" = "Spin logo";
 "alias.menu.goal.option" = "%d points";
 "alias.menu.time" = "Turn time";
 "alias.menu.time.option" = "%d sec";

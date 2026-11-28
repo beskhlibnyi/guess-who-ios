@@ -13,6 +13,8 @@
 "app.title" = "ЯЛІАС";
 "alias.vocabulary_review.title" = "Перевірити слова";
 "alias.menu.goal" = "Мета";
+"alias.menu.logo.hint" = "Ведіть пальцем по колу, щоб обертати логотип.";
+"alias.menu.logo.spin" = "Закрутити логотип";
 "alias.menu.goal.option" = "%d очок";
 "alias.menu.time" = "Час ходу";
 "alias.menu.time.option" = "%d с";
