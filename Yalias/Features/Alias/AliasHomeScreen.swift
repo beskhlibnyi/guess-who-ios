@@ -520,19 +520,33 @@ struct AliasHomeScreen: View {
     }
 
     private var nearestLogoRestingRotation: Double {
-        let modeOffset = selectedGameMode == .fastest ? 180.0 : 0.0
-        let completedTurns = ((logoRotation - modeOffset) / 360).rounded()
-        return (completedTurns * 360) + modeOffset
+        logoRestingRotation(for: selectedGameMode, around: logoRotation)
     }
 
     private func selectGameMode(_ mode: AliasGameState.GameMode) {
         guard mode != selectedGameMode else { return }
         stopLogoInertia()
+        let targetRotation = logoRestingRotation(for: mode, around: logoRotation)
 
         withAnimation(.snappy(duration: 0.32)) {
             gameModeRawValue = mode.rawValue
-            logoRotation += 180
+            logoRotation = targetRotation
         }
+    }
+
+    private func logoRestingRotation(
+        for mode: AliasGameState.GameMode,
+        around rotation: Double
+    ) -> Double {
+        let modeOffset = mode == .fastest ? 180.0 : 0.0
+        let lowerTurns = floor((rotation - modeOffset) / 360)
+        let lowerRotation = (lowerTurns * 360) + modeOffset
+        let upperRotation = lowerRotation + 360
+
+        // Prefer the clockwise target when both canonical positions are equally close.
+        return abs(upperRotation - rotation) <= abs(rotation - lowerRotation)
+            ? upperRotation
+            : lowerRotation
     }
 
     private func modeName(_ mode: AliasGameState.GameMode) -> String {
