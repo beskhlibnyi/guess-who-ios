@@ -119,6 +119,24 @@ enum StudioTypography {
     static let paperButton = Font.custom("AvenirNext-DemiBold", size: 25)
 }
 
+enum StudioPaperBorder {
+    /// Quiet outline for large paper surfaces that group controls.
+    static let panelWidth: CGFloat = 1.2
+    static let panelOpacity = 0.28
+
+    /// Shared outline for every interactive control in the paper UI.
+    static let controlWidth: CGFloat = 1.8
+}
+
+enum StudioPaperShape {
+    static let choiceGroupCornerRadius: CGFloat = 15
+    static let insetChoiceCornerRadius: CGFloat = 11
+    static let optionCornerRadius: CGFloat = 13
+    static let sliderTrackCornerRadius: CGFloat = 7.5
+    static let sliderThumbDiameter: CGFloat = 26
+    static let actionCornerRadius: CGFloat = 15
+}
+
 enum StudioTheme {
     static let canvasTop = Color(red: 0.985, green: 0.965, blue: 0.925)
     static let canvasBottom = Color(red: 0.949, green: 0.92, blue: 0.872)
@@ -278,7 +296,10 @@ struct PaperPanel<Content: View>: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(StudioTheme.paperInk.opacity(0.12), lineWidth: 1)
+                    .stroke(
+                        StudioTheme.paperInk.opacity(StudioPaperBorder.panelOpacity),
+                        lineWidth: StudioPaperBorder.panelWidth
+                    )
             }
             .shadow(color: StudioTheme.paperInk.opacity(0.13), radius: 8, x: 1, y: 6)
     }
@@ -379,39 +400,58 @@ struct PaperSlider: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let inset: CGFloat = 15
-            let availableWidth = max(geometry.size.width - inset * 2, 1)
+            let thumbDiameter = StudioPaperShape.sliderThumbDiameter
+            let thumbRadius = thumbDiameter / 2
+            let availableWidth = max(geometry.size.width - thumbDiameter, 1)
             let progress = CGFloat(value - range.lowerBound) / CGFloat(max(range.upperBound - range.lowerBound, 1))
-            let thumbX = inset + availableWidth * progress
-            let fillTrackWidth = max(availableWidth - 2, 1)
+            let thumbX = thumbRadius + availableWidth * progress
 
             ZStack(alignment: .leading) {
-                Capsule()
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.sliderTrackCornerRadius,
+                    style: .continuous
+                )
                     .fill(StudioTheme.paperHighlight)
-                    .overlay { Capsule().stroke(StudioTheme.paperInk, lineWidth: 2.4) }
                     .frame(height: 18)
-                    .padding(.horizontal, inset)
 
-                Capsule()
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.sliderTrackCornerRadius,
+                    style: .continuous
+                )
                     .fill(fillStyle)
-                    .frame(width: fillTrackWidth, height: 16)
+                    .frame(height: 16)
+                    .padding(.horizontal, 1)
                     .mask(alignment: .leading) {
                         Rectangle()
-                            .frame(width: max(fillTrackWidth * progress, 1))
+                            .frame(width: max(thumbX, 1))
                     }
-                    .offset(x: inset + 1)
+
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.sliderTrackCornerRadius,
+                    style: .continuous
+                )
+                    .strokeBorder(
+                        StudioTheme.paperInk,
+                        lineWidth: StudioPaperBorder.controlWidth
+                    )
+                    .frame(height: 18)
 
                 Circle()
                     .fill(thumbColor)
-                    .overlay { Circle().stroke(StudioTheme.paperInk, lineWidth: 2.4) }
-                    .frame(width: 30, height: 30)
+                    .overlay {
+                        Circle().strokeBorder(
+                            StudioTheme.paperInk,
+                            lineWidth: StudioPaperBorder.controlWidth
+                        )
+                    }
+                    .frame(width: thumbDiameter, height: thumbDiameter)
                     .position(x: thumbX, y: geometry.size.height / 2)
             }
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { gesture in
-                        let fraction = min(max((gesture.location.x - inset) / availableWidth, 0), 1)
+                        let fraction = min(max((gesture.location.x - thumbRadius) / availableWidth, 0), 1)
                         value = range.lowerBound + Int((fraction * CGFloat(range.upperBound - range.lowerBound)).rounded())
                     }
             )

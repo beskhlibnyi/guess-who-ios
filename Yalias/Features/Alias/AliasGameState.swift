@@ -17,11 +17,11 @@ enum AliasPlayer: Hashable {
 final class AliasGameState: ObservableObject {
     static let gameModeKey = "aliasGameMode"
     static let targetScoreKey = "aliasTargetScore"
-    static let targetScoreRange = 1...50
+    static let targetScoreRange = 1...40
     static let defaultTargetScore = 30
     static let turnDurationKey = "aliasTurnDuration"
-    static let turnDurationRange = 30...90
-    static let defaultTurnDuration = 60
+    static let turnDurationRange = 30...60
+    static let defaultTurnDuration = 45
     static let easyWordsKey = "aliasIncludeEasyWords"
     static let mediumWordsKey = "aliasIncludeMediumWords"
     static let hardWordsKey = "aliasIncludeHardWords"

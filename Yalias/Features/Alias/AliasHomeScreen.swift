@@ -54,6 +54,7 @@ struct AliasHomeScreen: View {
                 languageOverride: $languageOverride,
                 playerOneName: $playerOneName,
                 playerTwoName: $playerTwoName,
+                includeAdjectives: $includeAdjectives,
                 isPresented: $showsSettings
             )
         }
@@ -314,7 +315,6 @@ struct AliasHomeScreen: View {
                 }
 
                 difficultyPicker
-                adjectivesPicker
             }
             .animation(.snappy(duration: 0.25), value: selectedGameMode)
         }
@@ -333,7 +333,13 @@ struct AliasHomeScreen: View {
                         .minimumScaleFactor(0.72)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(modeForegroundColor(mode, isSelected: isSelected))
-                        .background(isSelected ? modeSelectionColor(mode) : Color.clear, in: Capsule())
+                        .background(
+                            isSelected ? modeSelectionColor(mode) : Color.clear,
+                            in: RoundedRectangle(
+                                cornerRadius: StudioPaperShape.insetChoiceCornerRadius,
+                                style: .continuous
+                            )
+                        )
                         .shadow(
                             color: isSelected ? StudioTheme.paperInk.opacity(0.09) : .clear,
                             radius: 2,
@@ -346,8 +352,23 @@ struct AliasHomeScreen: View {
             }
         }
         .padding(4)
-        .background(StudioTheme.paperHighlight, in: Capsule())
-        .overlay { Capsule().stroke(StudioTheme.paperInk, lineWidth: 1.8) }
+        .background(
+            StudioTheme.paperHighlight,
+            in: RoundedRectangle(
+                cornerRadius: StudioPaperShape.choiceGroupCornerRadius,
+                style: .continuous
+            )
+        )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: StudioPaperShape.choiceGroupCornerRadius,
+                style: .continuous
+            )
+            .stroke(
+                StudioTheme.paperInk,
+                lineWidth: StudioPaperBorder.controlWidth
+            )
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(copy("alias.menu.mode", fallback: "Game mode"))
     }
@@ -374,7 +395,7 @@ struct AliasHomeScreen: View {
 
     private var difficultyPicker: some View {
         HStack(spacing: 7) {
-            ForEach(AliasVocabulary.DifficultyLevel.allCases, id: \.self) { level in
+            ForEach(menuDifficultyLevels, id: \.self) { level in
                 let isSelected = selectedDifficultyLevels.contains(level)
                 Button {
                     selectDifficulty(level)
@@ -387,13 +408,22 @@ struct AliasHomeScreen: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(
                             isSelected
-                                ? difficultyGradientSegment(for: level)
+                                ? AnyShapeStyle(difficultyColor(for: level))
                                 : AnyShapeStyle(StudioTheme.paperHighlight),
-                            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            in: RoundedRectangle(
+                                cornerRadius: StudioPaperShape.optionCornerRadius,
+                                style: .continuous
+                            )
                         )
                         .overlay {
-                            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .stroke(StudioTheme.paperInk, lineWidth: 1.5)
+                            RoundedRectangle(
+                                cornerRadius: StudioPaperShape.optionCornerRadius,
+                                style: .continuous
+                            )
+                                .stroke(
+                                    StudioTheme.paperInk,
+                                    lineWidth: StudioPaperBorder.controlWidth
+                                )
                         }
                         .shadow(
                             color: isSelected ? StudioTheme.paperInk.opacity(0.11) : .clear,
@@ -409,30 +439,6 @@ struct AliasHomeScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(copy("alias.menu.groups", fallback: "Word groups"))
-    }
-
-    private var adjectivesPicker: some View {
-        Button {
-            withAnimation(.snappy(duration: 0.22)) {
-                includeAdjectives.toggle()
-            }
-        } label: {
-            HStack(spacing: 16) {
-                Text(copy("alias.filter.adjectives", fallback: "Include adjectives"))
-                    .font(StudioTypography.subheadline.weight(.semibold))
-                    .foregroundStyle(StudioTheme.paperInk)
-                    .lineLimit(2)
-
-                Spacer()
-
-                AliasPaperToggle(isOn: includeAdjectives)
-            }
-            .padding(.horizontal, 4)
-            .frame(minHeight: 56)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(includeAdjectives ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: includeAdjectives)
     }
 
     private var primaryControls: some View {
@@ -499,7 +505,12 @@ struct AliasHomeScreen: View {
                 .foregroundStyle(StudioTheme.paperInk)
                 .frame(width: 48, height: 48)
                 .background(StudioTheme.paper, in: Circle())
-                .overlay { Circle().stroke(StudioTheme.paperInk.opacity(0.18), lineWidth: 1.5) }
+                .overlay {
+                    Circle().stroke(
+                        StudioTheme.paperInk.opacity(StudioPaperBorder.panelOpacity),
+                        lineWidth: StudioPaperBorder.panelWidth
+                    )
+                }
                 .shadow(color: StudioTheme.paperInk.opacity(0.14), radius: 4, x: 1, y: 3)
         }
         .buttonStyle(.plain)
@@ -513,6 +524,10 @@ struct AliasHomeScreen: View {
         if includesHardWords { levels.insert(.hard) }
         if includesExpertWords { levels.insert(.expert) }
         return levels
+    }
+
+    private var menuDifficultyLevels: [AliasVocabulary.DifficultyLevel] {
+        [.easy, .medium, .hard]
     }
 
     private var selectedGameMode: AliasGameState.GameMode {
@@ -571,27 +586,16 @@ struct AliasHomeScreen: View {
         return mode == .fastest ? StudioTheme.paperHighlight : StudioTheme.paperInk
     }
 
-    private func difficultyGradientSegment(
+    private func difficultyColor(
         for level: AliasVocabulary.DifficultyLevel
-    ) -> AnyShapeStyle {
-        let levels = AliasVocabulary.DifficultyLevel.allCases
+    ) -> Color {
+        let levels = menuDifficultyLevels
         let index = levels.firstIndex(of: level) ?? 0
-        let segmentCount = Double(max(levels.count, 1))
-        let start = Double(index) / segmentCount
-        let end = Double(index + 1) / segmentCount
-        let gradientStart = selectedGameMode == .fastest ? 1 - start : start
-        let gradientEnd = selectedGameMode == .fastest ? 1 - end : end
+        let lastIndex = Double(max(levels.count - 1, 1))
+        let progress = Double(index) / lastIndex
+        let colorProgress = selectedGameMode == .fastest ? 1 - progress : progress
 
-        return AnyShapeStyle(
-            LinearGradient(
-                colors: [
-                    StudioTheme.accentGradientColor(at: gradientStart),
-                    StudioTheme.accentGradientColor(at: gradientEnd)
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        )
+        return StudioTheme.accentGradientColor(at: colorProgress)
     }
 
     private func selectDifficulty(_ level: AliasVocabulary.DifficultyLevel) {
@@ -648,7 +652,9 @@ struct AliasHomeScreen: View {
         if !AliasGameState.turnDurationRange.contains(turnDuration) {
             turnDuration = AliasGameState.defaultTurnDuration
         }
-        if selectedDifficultyLevels.count != 1 {
+        if includesExpertWords {
+            selectDifficulty(.hard)
+        } else if selectedDifficultyLevels.count != 1 {
             selectDifficulty(.medium)
         }
     }
@@ -678,10 +684,13 @@ private struct AliasValueSlider: View {
 
                 Spacer()
 
-                Text(valueLabel(selection))
+                Text("\(selection)")
                     .font(StudioTypography.subheadline.weight(.semibold))
+                    .monospacedDigit()
                     .foregroundStyle(StudioTheme.paperInk)
+                    .frame(width: 56, alignment: .trailing)
                     .contentTransition(.numericText())
+                    .accessibilityHidden(true)
             }
 
             PaperSlider(
@@ -711,36 +720,9 @@ private struct AliasValueSlider: View {
     }
 }
 
-private struct AliasPaperToggle: View {
-    let isOn: Bool
-
-    var body: some View {
-        ZStack {
-            Capsule()
-                .fill(isOn ? StudioTheme.olive : StudioTheme.paperHighlight)
-
-            Capsule()
-                .stroke(StudioTheme.paperInk.opacity(isOn ? 0.18 : 0.55), lineWidth: 1.5)
-
-            Circle()
-                .fill(StudioTheme.paperHighlight)
-                .overlay {
-                    Circle().stroke(StudioTheme.paperInk.opacity(0.16), lineWidth: 1)
-                }
-                .shadow(color: StudioTheme.paperInk.opacity(0.16), radius: 2, x: 0, y: 2)
-                .padding(4)
-                .frame(maxWidth: .infinity, alignment: isOn ? .trailing : .leading)
-        }
-        .frame(width: 68, height: 40)
-        .accessibilityHidden(true)
-    }
-}
-
 private struct AliasHomePrimaryButtonStyle: ButtonStyle {
     let fillColor: Color
     let foregroundColor: Color
-
-    private let cornerRadius: CGFloat = 15
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -749,14 +731,28 @@ private struct AliasHomePrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 64)
             .foregroundStyle(foregroundColor)
             .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.actionCornerRadius,
+                    style: .continuous
+                )
                     .fill(fillColor.opacity(configuration.isPressed ? 0.86 : 1))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(StudioTheme.paperInk, lineWidth: 1.8)
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.actionCornerRadius,
+                    style: .continuous
+                )
+                    .stroke(
+                        StudioTheme.paperInk,
+                        lineWidth: StudioPaperBorder.controlWidth
+                    )
             }
-            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .contentShape(
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.actionCornerRadius,
+                    style: .continuous
+                )
+            )
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .shadow(
                 color: StudioTheme.paperInk.opacity(configuration.isPressed ? 0.10 : 0.16),

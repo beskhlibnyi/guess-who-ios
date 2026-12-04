@@ -5,6 +5,7 @@ struct AliasSettingsDrawer: View {
     @Binding var languageOverride: String
     @Binding var playerOneName: String
     @Binding var playerTwoName: String
+    @Binding var includeAdjectives: Bool
     @Binding var isPresented: Bool
     @State private var sheetDragOffset: CGFloat = 0
 
@@ -105,6 +106,13 @@ struct AliasSettingsDrawer: View {
                     .rotationEffect(.degrees(-0.4))
 
                 languageSettings
+
+                Capsule()
+                    .fill(StudioTheme.paperInk)
+                    .frame(height: 2)
+                    .rotationEffect(.degrees(0.4))
+
+                adjectiveSetting
             }
             .padding(.top, 2)
             .padding(.bottom, 12)
@@ -189,6 +197,54 @@ struct AliasSettingsDrawer: View {
                 accent: StudioTheme.sky
             )
         }
+    }
+
+    private var adjectiveSetting: some View {
+        Button {
+            includeAdjectives.toggle()
+        } label: {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(copy("alias.filter.adjectives", fallback: "Include adjectives"))
+                        .font(StudioTypography.body.weight(.semibold))
+                        .foregroundStyle(StudioTheme.paperInk)
+                        .multilineTextAlignment(.leading)
+
+                    Text(copy("alias.filter.adjectives.message", fallback: "Nouns are always included."))
+                        .font(StudioTypography.footnote)
+                        .foregroundStyle(StudioTheme.paperInk.opacity(0.68))
+                        .multilineTextAlignment(.leading)
+                }
+
+                Spacer(minLength: 8)
+
+                ZStack {
+                    Circle()
+                        .fill(includeAdjectives ? StudioTheme.mustard : StudioTheme.paperHighlight)
+                    Circle()
+                        .stroke(StudioTheme.paperInk, lineWidth: StudioPaperBorder.controlWidth)
+
+                    if includeAdjectives {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 15, weight: .black))
+                            .foregroundStyle(StudioTheme.paperInk)
+                    }
+                }
+                .frame(width: 34, height: 34)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .background(TornPaperShape().fill(StudioTheme.paperHighlight))
+            .overlay {
+                TornPaperShape()
+                    .stroke(StudioTheme.paperInk, lineWidth: StudioPaperBorder.controlWidth)
+            }
+            .shadow(color: StudioTheme.paperInk.opacity(0.09), radius: 3, x: 1, y: 2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(includeAdjectives ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: includeAdjectives)
     }
 
     private var tapeScrap: some View {
