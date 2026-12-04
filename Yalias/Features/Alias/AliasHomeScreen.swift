@@ -340,12 +340,6 @@ struct AliasHomeScreen: View {
                                 style: .continuous
                             )
                         )
-                        .shadow(
-                            color: isSelected ? StudioTheme.paperInk.opacity(0.09) : .clear,
-                            radius: 2,
-                            x: 0,
-                            y: 2
-                        )
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -425,12 +419,6 @@ struct AliasHomeScreen: View {
                                     lineWidth: StudioPaperBorder.controlWidth
                                 )
                         }
-                        .shadow(
-                            color: isSelected ? StudioTheme.paperInk.opacity(0.11) : .clear,
-                            radius: 3,
-                            x: 0,
-                            y: 2
-                        )
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(difficultyName(level))
