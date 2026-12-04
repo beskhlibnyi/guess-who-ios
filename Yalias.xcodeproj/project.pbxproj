@@ -24,6 +24,7 @@
 		B2C3D4E5F60718293A4B607 /* AliasVocabularyReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B608 /* AliasVocabularyReviewScreen.swift */; };
 		B2C3D4E5F60718293A4B609 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B60A /* libsqlite3.tbd */; };
 		B2C3D4E5F60718293A4B60B /* AliasHomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B60C /* AliasHomeScreen.swift */; };
+		B2C3D4E5F60718293A4B60E /* AliasHomeRibbonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B60D /* AliasHomeRibbonView.swift */; };
 		D4E5F60718293A4B60C7001 /* AliasGameState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B60C7002 /* AliasGameState.swift */; };
 		D4E5F60718293A4B60C7003 /* AliasGameplayScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B60C7004 /* AliasGameplayScreen.swift */; };
 /* End PBXBuildFile section */
@@ -50,6 +51,7 @@
 		B2C3D4E5F60718293A4B608 /* AliasVocabularyReviewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Alias/AliasVocabularyReviewScreen.swift; sourceTree = "<group>"; };
 		B2C3D4E5F60718293A4B60A /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		B2C3D4E5F60718293A4B60C /* AliasHomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Alias/AliasHomeScreen.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B60D /* AliasHomeRibbonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Alias/AliasHomeRibbonView.swift; sourceTree = "<group>"; };
 		D4E5F60718293A4B60C7002 /* AliasGameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Alias/AliasGameState.swift; sourceTree = "<group>"; };
 		D4E5F60718293A4B60C7004 /* AliasGameplayScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Alias/AliasGameplayScreen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -91,6 +93,7 @@
 				C793F001AABBCCDD00112202 /* AliasStatisticsFunnel.swift */,
 				A86CC82A1E12400DA9C18102 /* AliasVocabularyReviewLoader.swift */,
 				B2C3D4E5F60718293A4B60C /* AliasHomeScreen.swift */,
+				B2C3D4E5F60718293A4B60D /* AliasHomeRibbonView.swift */,
 				D4E5F60718293A4B60C7002 /* AliasGameState.swift */,
 				D4E5F60718293A4B60C7004 /* AliasGameplayScreen.swift */,
 				A1B2C3D4E5F60718293A4B6B /* Localization.swift */,
@@ -206,6 +209,7 @@
 				C793F001AABBCCDD00112201 /* AliasStatisticsFunnel.swift in Sources */,
 				A86CC82A1E12400DA9C18101 /* AliasVocabularyReviewLoader.swift in Sources */,
 				B2C3D4E5F60718293A4B60B /* AliasHomeScreen.swift in Sources */,
+				B2C3D4E5F60718293A4B60E /* AliasHomeRibbonView.swift in Sources */,
 				D4E5F60718293A4B60C7001 /* AliasGameState.swift in Sources */,
 				D4E5F60718293A4B60C7003 /* AliasGameplayScreen.swift in Sources */,
 			);
