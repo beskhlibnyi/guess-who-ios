@@ -148,126 +148,143 @@ struct AliasGameplayScreen: View {
 
     private func handoffState(_ player: AliasPlayer) -> some View {
         ZStack {
-            YaliasPaperBackgroundView()
+            handoffBackground
 
-            VStack(spacing: 14) {
-                Color.clear.frame(height: 76)
+            VStack(spacing: 0) {
+                handoffTopBar
 
-                Image(systemName: "hand.raised.fill")
-                    .font(.system(size: 32, weight: .black))
-                    .foregroundStyle(StudioTheme.paperInk)
-                    .frame(width: 92, height: 66)
-                    .background(TornPaperShape().fill(StudioTheme.mustard))
-                    .overlay(alignment: .bottomTrailing) {
-                        Circle()
-                            .fill(StudioTheme.vermilion)
-                            .frame(width: 22, height: 22)
-                            .offset(x: 2, y: 1)
+                Spacer(minLength: 32)
+
+                VStack(spacing: 20) {
+                    handoffCard(player)
+
+                    Button(copy("alias.game.handoff.cta", fallback: "I’m %@", playerName(player))) {
+                        aliasGameState.startTurn()
                     }
-                    .rotationEffect(.degrees(-2))
-                    .shadow(color: StudioTheme.paperInk.opacity(0.15), radius: 5, x: 1, y: 4)
-
-                VStack(spacing: 12) {
-                    Text(copy("alias.game.handoff.title", fallback: "Pass the phone to %@", playerName(player)))
-                        .font(StudioTypography.paperTitle)
-                        .foregroundStyle(StudioTheme.paperInk)
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.78)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Capsule()
-                        .fill(StudioTheme.vermilion)
-                        .frame(width: 152, height: 5)
-                        .rotationEffect(.degrees(-2))
-
-                    Text(copy("alias.game.handoff.message", fallback: "Only %@ should see the next word.", playerName(player)))
-                        .font(StudioTypography.footnote.weight(.semibold))
-                        .foregroundStyle(StudioTheme.paperInk)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .buttonStyle(AliasHandoffActionButtonStyle())
                 }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 18)
-                .frame(maxWidth: .infinity)
-                .background(TornPaperShape().fill(StudioTheme.paper))
-                .shadow(color: StudioTheme.paperInk.opacity(0.12), radius: 6, x: 1, y: 4)
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(copy(
-                        "alias.game.handoff.rules.title",
-                        fallback: "%@, explain the word and follow these rules:",
-                        playerName(player)
-                    ))
-                        .font(StudioTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(StudioTheme.paperInk)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    ruleRow(
-                        systemImage: "xmark",
-                        color: StudioTheme.vermilion,
-                        title: copy("alias.game.handoff.rules.no_word", fallback: "Do not say the word itself.")
-                    )
-                    ruleRow(
-                        systemImage: "arrow.up",
-                        color: StudioTheme.olive,
-                        title: copy("alias.game.handoff.rules.guessed", fallback: "Swipe up when the word is guessed.")
-                    )
-                    ruleRow(
-                        systemImage: "arrow.down",
-                        color: StudioTheme.mustard,
-                        title: copy("alias.game.handoff.rules.skipped", fallback: "Swipe down to skip it.")
-                    )
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity)
-                .background(TornPaperShape().fill(StudioTheme.paperHighlight))
-                .overlay {
-                    TornPaperShape()
-                        .stroke(StudioTheme.paperInk.opacity(0.16), lineWidth: 1.2)
-                }
-                .shadow(color: StudioTheme.paperInk.opacity(0.10), radius: 5, x: 1, y: 4)
-
-                Button(copy("alias.game.handoff.cta", fallback: "I’m %@, start", playerName(player))) {
-                    aliasGameState.startTurn()
-                }
-                .buttonStyle(PaperActionButtonStyle(kind: .filled(StudioTheme.vermilion)))
-
-                Spacer(minLength: 12)
+                Spacer(minLength: 96)
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 12)
-
-            Button(action: returnToMenu) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 19, weight: .black))
-                    .foregroundStyle(StudioTheme.paperInk)
-                    .frame(width: 44, height: 44)
-                    .background(StudioTheme.paper, in: Circle())
-                    .overlay { Circle().stroke(StudioTheme.paperInk, lineWidth: 1.8) }
-                    .shadow(color: StudioTheme.paperInk.opacity(0.13), radius: 5, x: 1, y: 3)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(copy("common.menu", fallback: "Menu"))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.leading, 20)
             .padding(.top, 12)
+            .padding(.bottom, 8)
         }
     }
 
-    private func ruleRow(systemImage: String, color: Color, title: String) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .black))
-                .foregroundStyle(StudioTheme.paperInk)
-                .frame(width: 34, height: 28)
-                .background(TornPaperShape().fill(color.opacity(0.72)))
-                .rotationEffect(.degrees(systemImage == "arrow.up" ? -2 : 2))
+    private var handoffBackground: some View {
+        AliasHomeBackgroundView()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 
-            Text(title)
-                .font(StudioTypography.footnote.weight(.medium))
+    private var handoffTopBar: some View {
+        HStack(spacing: 12) {
+            Button(action: returnToMenu) {
+                Text(copy("common.menu", fallback: "Menu"))
+                    .font(StudioTypography.compactLabel.weight(.bold))
+                    .foregroundStyle(StudioTheme.paperInk)
+                    .textCase(.uppercase)
+                    .padding(.horizontal, 13)
+                    .frame(minHeight: 38)
+                    .background(
+                        StudioTheme.paperHighlight.opacity(0.92),
+                        in: Capsule()
+                    )
+                    .overlay {
+                        Capsule()
+                            .stroke(
+                                StudioTheme.paperInk.opacity(StudioPaperBorder.panelOpacity),
+                                lineWidth: StudioPaperBorder.panelWidth
+                            )
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(copy("common.menu", fallback: "Menu"))
+
+            Spacer()
+
+            Text(handoffModeSummary)
+                .font(StudioTypography.compactLabel.weight(.bold))
                 .foregroundStyle(StudioTheme.paperInk)
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .padding(.horizontal, 13)
+                .frame(minHeight: 38)
+                .background(
+                    StudioTheme.paperHighlight.opacity(0.92),
+                    in: Capsule()
+                )
+                .overlay {
+                    Capsule()
+                        .stroke(
+                            StudioTheme.paperInk.opacity(StudioPaperBorder.panelOpacity),
+                            lineWidth: StudioPaperBorder.panelWidth
+                        )
+                }
+        }
+    }
+
+    private func handoffCard(_ player: AliasPlayer) -> some View {
+        VStack(spacing: 16) {
+            Text(copy("alias.game.handoff.turn", fallback: "Now explaining"))
+                .font(StudioTypography.subheadline.weight(.bold))
+                .foregroundStyle(StudioTheme.paperInk)
+                .textCase(.uppercase)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.72)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Text(playerName(player))
+                .font(StudioTypography.paperDisplay)
+                .foregroundStyle(StudioTheme.paperInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.48)
+                .frame(maxWidth: .infinity)
+
+            Text(copy(
+                "alias.game.handoff.message",
+                fallback: "Only %@ should see the next word.",
+                playerName(player)
+            ))
+                .font(StudioTypography.subheadline)
+                .foregroundStyle(StudioTheme.paperInk)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 30)
+        .frame(maxWidth: .infinity, minHeight: 246)
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(StudioTheme.paper)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(
+                    StudioTheme.paperInk,
+                    lineWidth: StudioPaperBorder.controlWidth
+                )
+        }
+        .shadow(color: StudioTheme.paperInk.opacity(0.14), radius: 7, x: 1, y: 5)
+    }
+
+    private var handoffModeSummary: String {
+        switch aliasGameState.configuration.mode {
+        case .classic:
+            return aliasLocalizedFormat(
+                "alias.game.handoff.mode.classic",
+                fallback: "Classic · %d sec · goal %d",
+                Int(aliasGameState.configuration.turnDuration),
+                aliasGameState.configuration.targetScore
+            )
+        case .fastest:
+            return copy(
+                "alias.game.handoff.mode.fastest",
+                fallback: "Fast · goal %d",
+                aliasGameState.configuration.targetScore
+            )
         }
     }
 
@@ -1329,6 +1346,46 @@ struct AliasGameplayScreen: View {
 
     private func copy(_ key: String, fallback: String, _ value: CVarArg) -> String {
         aliasLocalizedFormat(key, fallback: fallback, value)
+    }
+}
+
+private struct AliasHandoffActionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(StudioTypography.paperButton)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .foregroundStyle(StudioTheme.paperHighlight)
+            .background {
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.actionCornerRadius,
+                    style: .continuous
+                )
+                    .fill(StudioTheme.vermilion.opacity(configuration.isPressed ? 0.86 : 1))
+            }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.actionCornerRadius,
+                    style: .continuous
+                )
+                    .stroke(
+                        StudioTheme.paperInk,
+                        lineWidth: StudioPaperBorder.controlWidth
+                    )
+            }
+            .contentShape(
+                RoundedRectangle(
+                    cornerRadius: StudioPaperShape.actionCornerRadius,
+                    style: .continuous
+                )
+            )
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .shadow(
+                color: StudioTheme.paperInk.opacity(configuration.isPressed ? 0.10 : 0.16),
+                radius: configuration.isPressed ? 3 : 6,
+                x: 0,
+                y: configuration.isPressed ? 2 : 4
+            )
     }
 }
 

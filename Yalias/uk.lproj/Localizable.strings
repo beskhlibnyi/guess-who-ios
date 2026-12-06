@@ -27,13 +27,11 @@
 "alias.game.empty.title" = "Немає активного матчу";
 "alias.game.empty.message" = "Поверніться до меню ЯЛІАС, щоб почати матч.";
 "alias.game.loading.title" = "Перемішуємо слова";
-"alias.game.handoff.title" = "Передайте телефон %@";
+"alias.game.handoff.turn" = "Зараз пояснює";
 "alias.game.handoff.message" = "Наступне слово має бачити лише %@.";
-"alias.game.handoff.cta" = "Я — %@, почати";
-"alias.game.handoff.rules.title" = "%@, пояснюйте слово, дотримуючись правил:";
-"alias.game.handoff.rules.no_word" = "Не називайте саме слово.";
-"alias.game.handoff.rules.guessed" = "Проведіть угору, якщо слово вгадано.";
-"alias.game.handoff.rules.skipped" = "Проведіть униз, щоб пропустити.";
+"alias.game.handoff.cta" = "Я — %@";
+"alias.game.handoff.mode.classic" = "Класичний · %d с · ціль %d";
+"alias.game.handoff.mode.fastest" = "На швидкість · ціль %d";
 "alias.game.timer.accessibility" = "Залишилося секунд: %d";
 "alias.game.skip" = "Пропустити −1";
 "alias.game.correct" = "Вгадано +1";
